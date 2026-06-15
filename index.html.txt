@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 FF Esports Pakistan Tournament Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #e2e8f0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .box { background: #1e293b; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #334155; }
+        h1, h3 { color: #f97316; }
+        input, select { padding: 12px; margin: 8px 0; width: 95%; background: #0f172a; color: white; border: 1px solid #475569; border-radius: 6px; }
+        button { background: #f97316; color: white; border: none; padding: 12px 25px; cursor: pointer; border-radius: 6px; font-weight: bold; width: 100%; font-size: 16px; }
+        button:hover { background: #ea580c; }
+        .t-card { background: #334155; padding: 15px; border-radius: 8px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-join { background: #10b981; width: auto; padding: 8px 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔥 Free Fire Tournament Zone Pakistan</h1>
+
+        <!-- Login Section -->
+        <div class="box">
+            <h3>👤 Player Account Connection</h3>
+            <input type="text" id="uidInput" placeholder="Enter Free Fire Player UID (e.g. 2847583)">
+            <input type="text" id="usernameInput" placeholder="Enter In-Game Name (e.g. NAWAB_YT)">
+            <button onclick="login()">Connect & Sync Profile</button>
+            <p style="font-size: 18px; margin-top: 15px;">Your Available Wallet Balance: <span id="balanceBox" style="color:#10b981; font-weight:bold;">0</span> Coins</p>
+        </div>
+
+        <!-- Tournaments List -->
+        <div class="box">
+            <h3>🎮 Active Tournaments (Layyah Server)</h3>
+            <div id="tournamentList">Connecting to game lobby...</div>
+        </div>
+
+        <!-- Withdraw Section -->
+        <div class="box">
+            <h3>💸 Secure Cashout Panel</h3>
+            <input type="number" id="withdrawAmount" placeholder="Coins to Convert into Cash">
+            <input type="text" id="walletNumber" placeholder="Mobile Account Number (03xxxxxxxxx)">
+            <select id="walletMethod">
+                <option value="JazzCash">JazzCash Wallet</option>
+                <option value="Easypaisa">Easypaisa Wallet</option>
+            </select>
+            <button onclick="requestWithdraw()">Send Payout Request to Owner</button>
+        </div>
+    </div>
+
+    <script>
+        let loggedInUID = "";
+
+        async function login() {
+            const uid = document.getElementById('uidInput').value;
+            const username = document.getElementById('usernameInput').value;
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ uid, username })
+            });
+            const data = await res.json();
+            if(data.error) return alert(data.error);
+            
+            loggedInUID = data.uid;
+            document.getElementById('balanceBox').innerText = data.coins;
+            alert(`Welcome ${data.username}! 100 Free Practice Coins Synced.`);
+            loadTournaments();
+        }
+
+        async function loadTournaments() {
+            const res = await fetch('/api/tournaments');
+            const data = await res.json();
+            let html = "";
+            data.forEach(t => {
+                html += `<div class="t-card">
+                    <div>
+                        <strong>🏆 ${t.title}</strong><br>
+                        <small>Entry Fee: ${t.fee} Coins | Total Pool: Rs. ${t.prize}</small>
+                    </div>
+                    <button class="btn-join" onclick="joinMatch(${t.id})">Join Match</button>
+                </div>`;
+            });
+            document.getElementById('tournamentList').innerHTML = html;
+        }
+
+        async function joinMatch(id) {
+            if(!loggedInUID) return alert("Please connect your Player Profile first!");
+            const res = await fetch('/api/join', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ uid: loggedInUID, tournamentId: id })
+            });
+            const data = await res.json();
+            if(data.error) alert(data.error);
+            else {
+                alert(data.message);
+                document.getElementById('balanceBox').innerText = data.currentCoins;
+            }
+        }
+
+        async function requestWithdraw() {
+            const amount = document.getElementById('withdrawAmount').value;
+            const number = document.getElementById('walletNumber').value;
+            const method = document.getElementById('walletMethod').value;
+            if(!loggedInUID) return alert("Please Login first!");
+            
+            const res = await fetch('/api/withdraw', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ uid: loggedInUID, amount, method, number })
+            });
+            const data = await res.json();
+            if(data.error) alert(data.error);
+            else {
+                alert(data.message);
+                document.getElementById('balanceBox').innerText = data.currentCoins;
+            }
+        }
+        window.onload = loadTournaments;
+    </script>
+</body>
+</html>

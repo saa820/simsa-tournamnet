@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>👑 Owner Admin Control Panel (Secure)</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #0f172a; color: white; padding: 30px; }
+        .box { background: #1e293b; padding: 20px; border-radius: 8px; margin-bottom: 25px; border: 1px solid #475569; }
+        input { padding: 12px; margin: 10px 0; width: 95%; background: #0f172a; color: white; border: 1px solid #475569; border-radius: 5px; }
+        button { background: #10b981; color: white; border: none; padding: 12px 25px; cursor: pointer; border-radius: 5px; font-weight: bold; width: 100%; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #475569; padding: 12px; text-align: left; }
+        th { background: #334155; }
+    </style>
+</head>
+<body>
+    <h1>🔒 Main System Admin Panel (Owner Access Only)</h1>
+
+    <!-- Add Match -->
+    <div class="box">
+        <h3>🎮 Create Live Free Fire Match</h3>
+        <input type="text" id="newTitle" placeholder="Match Name (e.g., Layyah Sunday Clash)">
+        <input type="number" id="newFee" placeholder="Entry Fee Coins">
+        <input type="number" id="newPrize" placeholder="Prize Pool (PKR)">
+        <button onclick="addTournament()">Publish Tournament Live</button>
+    </div>
+
+    <!-- Payout Table -->
+    <div class="box">
+        <h3>💰 Live JazzCash / Easypaisa Withdrawal Queue</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Player Name</th>
+                    <th>UID</th>
+                    <th>Coins Cashout</th>
+                    <th>Method</th>
+                    <th>Account Number</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="payoutTableBody">
+                <tr><td colspan="6" style="text-align:center;">Loading withdraw queue...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        async function addTournament() {
+            const title = document.getElementById('newTitle').value;
+            const fee = document.getElementById('newFee').value;
+            const prize = document.getElementById('newPrize').value;
+
+            const res = await fetch('/api/admin/add-tournament', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, fee, prize })
+            });
+            const data = await res.json();
+            alert(data.message || data.error);
+            location.reload();
+        }
+
+        async function loadWithdrawals() {
+            const res = await fetch('/api/admin/withdrawals');
+            const data = await res.json();
+            let html = "";
+            if(data.length === 0) {
+                html = "<tr><td colspan='6' style='text-align:center;'>No pending withdraw requests found.</td></tr>";
+            } else {
+                data.forEach(req => {
+                    html += `<tr>
+                        <td>${req.username}</td>
+                        <td>${req.uid}</td>
+                        <td>${req.amount} Coins</td>
+                        <td><strong>${req.method}</strong></td>
+                        <td><mark>${req.number}</mark></td>
+                        <td><button style="background:#ef4444;" onclick="done('${req.id}')">Approve & Paid</button></td>
+                    </tr>`;
+                });
+            }
+            document.getElementById('payoutTableBody').innerHTML = html;
+        }
+
+        function done(id) {
+            alert("Money Transferred! Request marked as done.");
+            location.reload();
+        }
+        window.onload = loadWithdrawals;
+    </script>
+</body>
+</html>
